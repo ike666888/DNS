@@ -1,56 +1,51 @@
-Markdown
-
 # 🌐 Linux Universal DNS Changer (一键 DNS 修改脚本)
 
-这是一个轻量级、智能化的 Linux DNS 修改脚本。它可以自动检测系统环境，将系统的 DNS 服务器永久修改为 **Google (8.8.8.8)** 和 **Cloudflare (1.1.1.1)**，并自动防止 DHCP 覆盖配置。
+这是一个轻量级、智能化的 Linux DNS 修改脚本。它会自动检测系统环境，把 DNS 设置为 **Google (8.8.8.8)** 和 **Cloudflare (1.1.1.1)**，并尽量避免被 DHCP 覆盖。
 
 ## 🚀 快速使用 (Quick Start)
-
-无需下载文件，直接在服务器终端执行以下命令即可：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ike666888/DNS/main/dns.sh | sudo bash
 ```
-✨ 功能特点 (Features)
-⚡️ 极速配置： 一键将 DNS 设置为全球最快的 8.8.8.8 和 1.1.1.1。
 
-🧠 智能识别：
+## ✨ 功能特点 (Features)
 
-自动识别 Debian 11/12 / Ubuntu 等使用 systemd-resolved 的现代系统，修改全局配置并强制通过 Domains=~. 优先解析。
+- ⚡ **极速配置**：一键将 DNS 设置为 8.8.8.8 和 1.1.1.1。
+- 🧠 **智能识别环境**：
+  - 检测到 `systemd-resolved` 时，写入 `/etc/systemd/resolved.conf.d/99-custom-dns.conf`，避免覆盖用户原有主配置。
+  - 非 `systemd-resolved` 环境下直接写入 `/etc/resolv.conf`。
+- 🔁 **更严格的幂等检查**：仅在两个目标 DNS 都已生效时才跳过执行。
+- 💾 **自动备份**：修改前自动生成时间戳备份文件，便于回滚。
+- 🔒 **防覆盖机制**：传统 `resolv.conf` 模式下使用 `chattr +i`（如果可用）锁定配置。
+- 🌍 **广泛兼容**：Debian / Ubuntu / CentOS / Alpine / Fedora / Rocky Linux。
 
-自动识别 CentOS / Alpine 等传统系统，修改 /etc/resolv.conf。
+## 🛠️ 验证修改 (Verification)
 
-🔒 防覆盖机制： 对于传统系统，自动使用 chattr +i 锁定文件，防止重启后被云服务商的 DHCP 还原。
-
-👀 幂等性检测： 脚本运行前会自动检查当前 DNS，如果已经是 8.8.8.8，则自动跳过，避免重复重启服务。
-
-🌍 全平台支持： 支持 Debian, Ubuntu, CentOS, Alpine, Fedora, Rocky Linux 等主流 Linux 发行版。
-
-🛠️ 验证修改 (Verification)
-脚本执行完毕后，你可以通过以下命令查看当前生效的 DNS：
-
-Bash
-
+```bash
 cat /etc/resolv.conf
-预期输出： 你应该能看到 nameserver 8.8.8.8 排在第一行。
+```
 
-Plaintext
+期望输出（前两行通常如下）：
 
+```text
 nameserver 8.8.8.8
 nameserver 1.1.1.1
-...
-📝 脚本逻辑 (How it works)
-检查 Root 权限：确保有足够权限修改系统文件。
+```
 
-环境检测：
+如果是 systemd-resolved 系统，也可以检查：
 
-如果检测到 systemd-resolved 运行中，修改 /etc/systemd/resolved.conf。
+```bash
+resolvectl dns
+```
 
-如果未检测到，修改 /etc/resolv.conf 并加锁。
+## 📝 脚本逻辑 (How it works)
 
-应用变更：重启网络服务或 DNS 服务使配置生效。
+1. 检查 Root 权限。
+2. 判断是否运行在 `systemd-resolved` 模式。
+3. 进行幂等检测（确认两个目标 DNS 是否都已配置）。
+4. 写入配置并重启 `systemd-resolved`（若适用）。
+5. 使用 `ping` 进行基础连通性检查。
 
-连通性测试：Ping google.com 验证网络是否正常。
+## ⚠️ 免责声明
 
-⚠️ 免责声明
-本脚本主要用于服务器网络环境优化。虽然经过多次测试，但在生产环境使用前，建议先备份重要配置。
+本脚本主要用于服务器网络环境优化。请在生产环境使用前先确认网络策略，并保留备份。
